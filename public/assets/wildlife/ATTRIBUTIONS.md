@@ -1,6 +1,6 @@
 # Créditos e licenças das fotografias
 
-Fotos baixadas em 15/12/2026 das páginas do iNaturalist abaixo. São imagens de referência das espécies, não registros que comprovem presença na APA ou no mapa do jogo. A atribuição exibida no jogo acompanha cada foto. As licenças indicadas são as publicadas pelo autor no registro da imagem.
+Fotos baixadas entre 15 e 16/12/2026 das páginas do iNaturalist abaixo. São imagens de referência das espécies, não registros que comprovem presença na APA ou no mapa do jogo. A atribuição exibida no jogo acompanha cada foto. As licenças indicadas são as publicadas pelo autor no registro da imagem.
 
 | Arquivo | Autor | Licença | Fonte |
 |---|---|---|---|
@@ -11,7 +11,7 @@ Fotos baixadas em 15/12/2026 das páginas do iNaturalist abaixo. São imagens de
 | `guabirobeira.jpg` | Eliara Solange Müller | CC BY-NC | https://www.inaturalist.org/photos/165582387 |
 | `cambui.jpg` | Vinícius Morais | CC BY-NC | https://www.inaturalist.org/photos/499420835 |
 | `baleia-franca-austral.jpg` | martinmoscovich | CC BY-NC | https://www.inaturalist.org/photos/416621528 |
-| `tuco-tuco-das-dunas.jpg` | Cláudio Dias Timm | CC BY-NC-SA | https://www.inaturalist.org/photos/79794 |
+| `tuco-tuco-das-dunas.jpg` | isabelcoradigomes | CC BY-NC | https://www.inaturalist.org/photos/397468337 |
 | `tropidurus-imbituba.jpg` | Fernando Farias | CC BY-NC | https://www.inaturalist.org/photos/28773503 |
 | `toninha.jpg` | Gabriel Martínez | CC BY | https://www.inaturalist.org/photos/471902618 |
 | `tartaruga-verde.jpg` | MARC MARTIN SOLA | CC BY-NC | https://www.inaturalist.org/photos/6483342 |
