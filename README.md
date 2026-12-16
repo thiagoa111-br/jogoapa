@@ -19,6 +19,7 @@ Abra o endereço local indicado pelo Vite (neste ambiente: `http://localhost:417
 - E: interagir com guia, flora, praia e mirante.
 - J: abrir/fechar o diário.
 - Esc: pausar, retomar ou reiniciar progresso (com confirmação).
+- Celular: use na horizontal; toque no direcional e no botão Ação. O álbum e a pausa também têm botões táteis.
 
 Converse com a guia, visite a praia, observe três plantas e use os binóculos no mirante. Os registros são salvos apenas no `localStorage` deste navegador. Nenhum dado pessoal é coletado.
 
