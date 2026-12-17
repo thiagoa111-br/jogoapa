@@ -28,7 +28,7 @@ Converse com a guia, visite a praia, observe três plantas e use os binóculos n
 - Uma única região fictícia inspirada na costa catarinense, sem coordenadas oficiais.
 - Álbum com seis candidatas botânicas e nove fichas de fauna, incluindo cetáceos, tartaruga, aves marinhas, leão-marinho-do-sul e lobo-marinho-do-sul. As ocorrências de flora no mapa são demonstrativas; requerem inventário e validação na APA antes de publicação.
 - O tuco-tuco-das-dunas (*Ctenomys minutus*) aparece em uma missão nas dunas do setor sul da APA, conforme registros regionais. O lagarto-de-Imbituba está identificado como *Tropidurus imbituba* e aparece sobre um afloramento rochoso costeiro ilustrado.
-- Fotos locais de referência estão empacotadas no projeto com créditos e licenças em `public/assets/wildlife/ATTRIBUTIONS.md`. As licenças atuais são CC BY-NC ou CC BY-NC-SA, inadequadas para distribuição comercial sem novas permissões/substituição.
+- Fotos locais de referência estão empacotadas em WebP, com créditos e licenças em `public/assets/wildlife/ATTRIBUTIONS.md`. Como várias têm cláusula NC, a distribuição comercial exige novas permissões ou a substituição dessas imagens.
 - O encontro com a baleia é uma simulação; nenhum avistamento real é garantido. A recomendação é observar de terra e nunca perseguir, alimentar ou perturbar animais.
 - O mapa ilustrativo não substitui orientações oficiais de visitação.
 - Fase 1 não inclui expansões geográficas, trilhas sonoras nem validação científica externa.

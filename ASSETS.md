@@ -24,7 +24,7 @@ Sprites e ambientes pixel art desenhados proceduralmente pelo projeto, sem recur
 
 ## Fotografias de referência
 
-As fotografias estão em `public/assets/wildlife/`, com dimensões médias entregues pelo iNaturalist. São imagens de referência da espécie, não evidência de ocorrência na APA ou no mapa fictício. Cada ficha inclui crédito e link da foto. A lista completa de autores, páginas originais, licenças e termos está em [ATTRIBUTIONS.md](./public/assets/wildlife/ATTRIBUTIONS.md).
+As fotografias estão em `public/assets/wildlife/` como WebP otimizado, com resolução média de 500 px. São imagens de referência da espécie, não evidência de ocorrência na APA ou no mapa fictício. Cada ficha inclui crédito e link da foto. A lista completa de autores, páginas originais, licenças e termos está em [ATTRIBUTIONS.md](./public/assets/wildlife/ATTRIBUTIONS.md).
 
 As licenças deste conjunto incluem CC BY, CC BY-NC e CC BY-NC-SA. Fotos com cláusula NC não podem entrar em distribuição comercial sem autorização ou substituição; para a imagem BY-NC-SA, adaptações devem respeitar a mesma licença.
 
