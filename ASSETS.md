@@ -4,6 +4,8 @@
 
 Sprites e ambientes pixel art desenhados proceduralmente pelo projeto, sem recursos copiados de outros jogos. Autoria: projeto Iuna. As fotos de referência da seção seguinte são licenciadas separadamente.
 
+A interface usa a família tipográfica Nunito Sans, hospedada localmente sob a licença SIL Open Font License. A apresentação agora interpola os quadros para suavizar o movimento e escala, mantendo as formas, paleta e desenho em pixel art.
+
 | Textura | Dimensão de origem | Uso |
 |---|---:|---|
 | `iuna` | 32 × 48 px | Iuna com chapéu, mochila e câmera; sprite atual ainda não tem caminhada animada completa |
@@ -24,7 +26,7 @@ Sprites e ambientes pixel art desenhados proceduralmente pelo projeto, sem recur
 
 ## Fotografias de referência
 
-As fotografias estão em `public/assets/wildlife/` como WebP otimizado, com resolução média de 500 px. São imagens de referência da espécie, não evidência de ocorrência na APA ou no mapa fictício. Cada ficha inclui crédito e link da foto. A lista completa de autores, páginas originais, licenças e termos está em [ATTRIBUTIONS.md](./public/assets/wildlife/ATTRIBUTIONS.md).
+As fotografias estão em `public/assets/wildlife/` como WebP e JPEG em tamanho médio para as fichas do diário. As 31 espécies do álbum têm uma imagem de referência. Elas não são evidência de ocorrência na APA ou no mapa ilustrativo. Cada foto recebe crédito, licença e link para a página de origem. A lista completa está em [ATTRIBUTIONS.md](./public/assets/wildlife/ATTRIBUTIONS.md).
 
 As licenças deste conjunto incluem CC BY, CC BY-NC e CC BY-NC-SA. Fotos com cláusula NC não podem entrar em distribuição comercial sem autorização ou substituição; para a imagem BY-NC-SA, adaptações devem respeitar a mesma licença.
 

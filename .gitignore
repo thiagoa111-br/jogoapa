@@ -1,5 +1,10 @@
 node_modules/
 dist/
+.venv-desktop/
+release/
+build/
+__pycache__/
+*.py[cod]
 .vite/
 *.tsbuildinfo
 
