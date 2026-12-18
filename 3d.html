@@ -16,13 +16,19 @@
       <div id="loading"><span class="loading-mark">I</span><b>IUNA</b><small>PREPARANDO A ENSEADA</small></div>
       <header class="hud-top"><a class="brand" href="%BASE_URL%">IUNA <small>AVENTURA 3D</small></a><div class="mission-card"><span>MISSÃO ATUAL</span><b id="mission-title">Conheça a enseada</b><small id="mission-text">Converse com a guia ambiental</small></div><button id="journal-button" class="journal-button" aria-label="Abrir diário de campo">CADERNO <kbd>J</kbd></button></header>
       <div class="region-label" id="region-label">ENSEADA DO VENTO · APA DA BALEIA FRANCA</div>
+      <aside class="minimap" id="minimap" aria-label="Minimapa da região">
+        <div class="minimap-heading"><span>MAPA DA TRILHA</span><button id="map-toggle" aria-label="Expandir mapa" aria-expanded="false">EXPANDIR <kbd>M</kbd></button></div>
+        <canvas id="map-canvas" width="220" height="176" aria-label="Mapa da região e posição de Iuna"></canvas>
+        <div class="map-legend" id="map-legend" hidden><span><i class="legend-iuna"></i> Iuna</span><span><i class="legend-goal"></i> Objetivo atual</span><span><i class="legend-life"></i> Fauna e flora</span><span><i class="legend-guide"></i> Guia</span><span><i class="legend-sea"></i> Oceano</span></div>
+        <small class="map-footnote">Mapa esquemático · M para ampliar</small>
+      </aside>
       <div class="interaction-hint" id="interaction-hint" hidden><kbd>E</kbd><span>Conversar</span></div>
       <div class="exploration-stats"><span><i></i> <b id="discoveries">0</b> descobertas</span><span>✦ <b id="missions">0</b>/5 missões</span></div>
       <div class="controls-hint"><kbd>W A S D</kbd> mover <span>·</span> <kbd>ESPAÇO</kbd> observar <span>·</span> <kbd>J</kbd> diário</div>
       <div id="toast" role="status" aria-live="polite"></div>
       <section id="dialog" class="dialog" hidden aria-modal="true" role="dialog"><article><button class="close-dialog" aria-label="Fechar">×</button><span class="eyebrow">CADERNO DE CAMPO · APA</span><h1 id="dialog-title"></h1><div id="dialog-content"></div><button id="dialog-action" class="action-button">Registrar no diário</button></article></section>
       <section id="album" class="dialog" hidden aria-modal="true" role="dialog"><article class="album-panel"><button class="close-dialog" aria-label="Fechar">×</button><span class="eyebrow">IUNA · AVENTURA 3D</span><h1>Diário de campo</h1><p class="album-intro">As descobertas que você observa com cuidado ao longo da trilha.</p><div id="album-content"></div><button id="album-close" class="action-button">Voltar à trilha</button></article></section>
-      <div class="touch-pad" aria-label="Controles de movimento"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div><button class="touch-action" id="touch-action">OBSERVAR</button></div>
+      <div class="touch-pad" aria-label="Controles de movimento"><div><button data-move="forward" aria-label="Mover para frente">▲</button><button data-move="left" aria-label="Mover para esquerda">◀</button><button data-move="back" aria-label="Mover para trás">▼</button><button data-move="right" aria-label="Mover para direita">▶</button></div><button class="touch-action" id="touch-action">OBSERVAR</button></div>
     </main>
     <script type="module" src="/src/game3d/main.ts"></script>
   </body>
