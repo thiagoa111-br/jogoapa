@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iuna-app-v1';
+const CACHE_NAME = 'iuna-app-v2';
 const BASE_URL = new URL('./', self.location.href);
 const PHOTO_FILES = [
   'aroeira-vermelha.webp', 'baleia-franca-austral.webp', 'boto-da-tainha.webp',
@@ -6,10 +6,10 @@ const PHOTO_FILES = [
   'leao-marinho-do-sul.webp', 'lobo-marinho-do-sul.webp', 'pinguim-de-magalhaes.webp',
   'pitangueira.webp', 'salsa-da-praia.webp', 'tartaruga-verde.webp', 'toninha.webp',
   'tropidurus-imbituba.webp', 'tuco-tuco-das-dunas.webp',
-  'serra-anta.jpg', 'serra-araucaria.jpg', 'serra-bugio-ruivo.jpg', 'serra-canela-preta.jpeg',
-  'serra-capivara.jpg', 'serra-gralha-azul.jpg', 'serra-jacatirao.jpg', 'serra-licurana.jpg',
-  'serra-lontra.jpg', 'serra-macuco.jpg', 'serra-marcela.jpg', 'serra-orquidea-sapatinho.jpg',
-  'serra-palmito-jucara.jpg', 'serra-quati.jpg', 'serra-tamandua-mirim.jpg', 'serra-xaxim.jpg'
+  'serra-anta.webp', 'serra-araucaria.webp', 'serra-bugio-ruivo.webp', 'serra-canela-preta.webp',
+  'serra-capivara.webp', 'serra-gralha-azul.webp', 'serra-jacatirao.webp', 'serra-licurana.webp',
+  'serra-lontra.webp', 'serra-macuco.webp', 'serra-marcela.webp', 'serra-orquidea-sapatinho.webp',
+  'serra-palmito-jucara.webp', 'serra-quati.webp', 'serra-tamandua-mirim.webp', 'serra-xaxim.webp'
 ];
 
 async function appFiles() {
