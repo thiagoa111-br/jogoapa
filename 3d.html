@@ -12,15 +12,18 @@
   </head>
   <body>
     <main id="game-shell">
-      <canvas id="renderCanvas" aria-label="Mundo 3D de exploração ambiental"></canvas>
+      <canvas id="renderCanvas" data-asset-base="%BASE_URL%" aria-label="Mundo 3D de exploração ambiental"></canvas>
       <div id="loading"><span class="loading-mark">I</span><b>IUNA</b><small>PREPARANDO A ENSEADA</small></div>
-      <header class="hud-top"><a class="brand" href="%BASE_URL%">IUNA <small>AVENTURA 3D</small></a><div class="mission-card"><span>MISSÃO ATUAL</span><b id="mission-title">Conheça a enseada</b><small id="mission-text">Converse com a guia ambiental</small></div><button id="journal-button" class="journal-button" aria-label="Abrir diário de campo">CADERNO <kbd>J</kbd></button></header>
+      <header class="hud-top"><a class="brand" href="%BASE_URL%">IUNA <small>AVENTURA 3D</small></a><div class="mission-card"><span>MISSÃO ATUAL</span><b id="mission-title">Conheça a enseada</b><small id="mission-text">Converse com a guia ambiental</small></div><details class="graphics-settings"><summary aria-label="Configurações gráficas">GRÁFICOS</summary><label for="graphics-quality">Qualidade da cena</label><select id="graphics-quality"><option value="auto">Automático</option><option value="economic">Econômico</option><option value="low">Baixo</option><option value="medium">Médio</option><option value="high">Alto</option><option value="ultra">Ultra</option></select><small id="graphics-status" aria-live="polite">Ajusta resolução, sombras e pós-processamento.</small></details><button id="journal-button" class="journal-button" aria-label="Abrir diário de campo">CADERNO <kbd>J</kbd></button></header>
       <div class="region-label" id="region-label">ENSEADA DO VENTO · APA DA BALEIA FRANCA</div>
       <aside class="minimap" id="minimap" aria-label="Minimapa da região">
         <div class="minimap-heading"><span>MAPA DA TRILHA</span><button id="map-toggle" aria-label="Expandir mapa" aria-expanded="false">EXPANDIR <kbd>M</kbd></button></div>
-        <canvas id="map-canvas" width="220" height="176" aria-label="Mapa da região e posição de Iuna"></canvas>
+        <div class="map-views" id="map-views" hidden><button class="active" data-map-view="scene">TRILHA 3D</button><button data-map-view="apa">APA OFICIAL</button></div>
+        <canvas id="map-canvas" width="220" height="176" data-apa-map="%BASE_URL%maps/apa-baleia-franca-zoneamento.geojson" aria-label="Mapa da região e posição de Iuna"></canvas>
         <div class="map-legend" id="map-legend" hidden><span><i class="legend-iuna"></i> Iuna</span><span><i class="legend-goal"></i> Objetivo atual</span><span><i class="legend-life"></i> Fauna e flora</span><span><i class="legend-guide"></i> Guia</span><span><i class="legend-sea"></i> Oceano</span></div>
-        <small class="map-footnote">Mapa esquemático · M para ampliar</small>
+        <div class="zone-legend" id="zone-legend" hidden></div>
+        <small class="map-footnote" id="map-footnote">Cena esquemática · M para ampliar</small>
+        <small class="map-source" id="map-source" hidden>APA e zonas: ICMBio, zoneamento publicado em 2020. Cena 3D ilustrativa, sem coordenadas de campo. <a href="https://www.gov.br/icmbio/pt-br/assuntos/unidade-de-conservacao/unidades-de-biomas/marinho/lista-de-ucs/apa-da-baleia-franca" target="_blank" rel="noopener">Ver fonte oficial</a></small>
       </aside>
       <div class="interaction-hint" id="interaction-hint" hidden><kbd>E</kbd><span>Conversar</span></div>
       <div class="exploration-stats"><span><i></i> <b id="discoveries">0</b> descobertas</span><span>✦ <b id="missions">0</b>/5 missões</span></div>

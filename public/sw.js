@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iuna-app-v3';
+﻿const CACHE_NAME = 'iuna-app-v5';
 const BASE_URL = new URL('./', self.location.href);
 const PHOTO_FILES = [
   'aroeira-vermelha.webp', 'baleia-franca-austral.webp', 'boto-da-tainha.webp',
@@ -26,6 +26,7 @@ async function appFiles() {
   const fieldAssets = [
     'manifest.webmanifest', 'icons/iuna-192.png', 'icons/iuna-512.png',
     'assets/fonts/nunito-sans-latin.woff2', 'assets/fonts/nunito-sans-latin-ext.woff2',
+    'maps/apa-baleia-franca-zoneamento.geojson',
     ...PHOTO_FILES.map((file) => `assets/wildlife/${file}`)
   ].map((file) => new URL(file, BASE_URL).href);
   return { home, response, game3d, game3dResponse, files: [...new Set([home.url, game3d.url, ...builtUrls, ...fieldAssets])] };

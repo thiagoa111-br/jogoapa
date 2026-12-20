@@ -12,6 +12,7 @@ export default defineConfig({
       },
       output: {
         manualChunks(id) {
+          if (id.includes('/node_modules/@babylonjs/core/Materials/PBR/')) return 'babylon-pbr';
           if (id.includes('/node_modules/@babylonjs/core/')) return 'babylon';
           if (id.includes('/node_modules/phaser/')) return 'phaser';
         },
