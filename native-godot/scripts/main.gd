@@ -492,7 +492,7 @@ func _build_ui() -> void:
 	objective_label.add_theme_font_size_override("font_size", 14)
 	top_box.add_child(objective_label)
 	var hint := Label.new()
-	hint.text = "WASD mover  ·  E observar  ·  J diário  ·  M mapa  ·  Clique para capturar/soltar câmera"
+	hint.text = "WASD mover  ·  Espaço pular  ·  Ctrl correr  ·  E observar  ·  J diário  ·  M mapa"
 	hint.position = Vector2(24.0, 820.0)
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color("f2ead8"))

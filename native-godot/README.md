@@ -8,7 +8,7 @@ Versão nativa para Windows, feita como projeto paralelo para experimentar rende
 2. Aguarde a importação dos modelos GLB.
 3. Inicie a cena principal.
 
-WASD move, mouse gira a câmera, E observa, J abre o diário, M abre o zoneamento oficial simplificado e Esc libera/recaptura a câmera ou alterna pausa.
+WASD move, Espaço pula, Ctrl corre enquanto pressionado, mouse gira a câmera, E observa, J abre o diário, M abre o zoneamento oficial simplificado e Esc libera/recaptura a câmera ou alterna pausa.
 
 ## Build Windows
 
