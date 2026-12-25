@@ -34,3 +34,7 @@ As metas de 30 FPS e 60 FPS não foram verificadas no Intel HD 620. O perfil Eco
 Os cinco níveis configuram escala do hardware, sombras, reflexos e intensidade das ondas, relevo normal da água, neblina, iluminação ambiental e número de slots de vegetação GLB. O Ultra usa até 36 árvores e 57 arbustos; os outros níveis crescem progressivamente a partir do Econômico. Automático verifica FPS em janelas periódicas e exige várias amostras antes de subir ou descer, reduzindo oscilações frequentes.
 
 Esses valores são opções de qualidade, não garantias de FPS. O cenário possui 57 slots elegíveis de arbusto após as regras espaciais, por isso o limite Ultra corresponde ao total disponível. Não foi estabelecido ganho de desempenho controlado nesta sessão; as leituras do harness não servem como benchmark de hardware.
+
+## Inicialização gráfica
+
+Novas sessões usam Alto por padrão em equipamentos não identificados como limitados e Médio em dispositivos móveis ou com até quatro threads lógicas reportadas. O modo Automático permanece disponível, aguarda 12 segundos para compilar shaders/carregar texturas e só reduz após quatro medições abaixo de 27 FPS. Preferências manuais explícitas são preservadas na migração; a antiga seleção Automática deixa de forçar o perfil Econômico durante a inicialização.

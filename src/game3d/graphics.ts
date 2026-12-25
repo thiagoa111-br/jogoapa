@@ -28,6 +28,10 @@ export const graphicsPresets: Record<QualityLevel, GraphicsPreset> = {
 
 const order: QualityLevel[] = ['economic', 'low', 'medium', 'high', 'ultra'];
 
+export function recommendedQuality(isLowPowerDevice: boolean): QualityLevel {
+  return isLowPowerDevice ? 'medium' : 'high';
+}
+
 export function clampQuality(level: QualityLevel, minimum: QualityLevel, maximum: QualityLevel): QualityLevel {
   const index = order.indexOf(level);
   return order[Math.max(order.indexOf(minimum), Math.min(order.indexOf(maximum), index))];

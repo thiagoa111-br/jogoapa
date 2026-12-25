@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampQuality, graphicsPresets, stepQuality, type QualityLevel } from '../src/game3d/graphics.ts';
+import { clampQuality, graphicsPresets, recommendedQuality, stepQuality, type QualityLevel } from '../src/game3d/graphics.ts';
 
 test('presets define five ordered levels with progressively greater render detail', () => {
   const levels: QualityLevel[] = ['economic', 'low', 'medium', 'high', 'ultra'];
@@ -24,4 +24,9 @@ test('quality adaptation respects device limits and cannot step beyond either en
   assert.equal(stepQuality('medium', 1, 'economic', 'medium'), 'medium');
   assert.equal(stepQuality('low', -1, 'low', 'ultra'), 'low');
   assert.equal(stepQuality('medium', -1, 'economic', 'ultra'), 'low');
+});
+
+test('new players start with visible detail without making the economy profile the default', () => {
+  assert.equal(recommendedQuality(false), 'high');
+  assert.equal(recommendedQuality(true), 'medium');
 });

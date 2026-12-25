@@ -22,3 +22,9 @@ Esta branch não foi publicada nem enviada ao GitHub.
 - O limite de arbustos do Ultra foi alinhado aos 57 slots disponíveis após os recortes de posição do cenário.
 - Os modelos GLB substituem a vegetação procedural nos slots escolhidos pelo perfil; se o carregamento falhar, a vegetação procedural permanece disponível.
 - Testes cobrem a progressão dos presets e os limites da adaptação. A medição em hardware físico continua pendente.
+
+## Ajuste do perfil inicial
+
+- Novas sessões iniciam em Alto em dispositivos comuns e Médio em dispositivos móveis/de baixo desempenho; o modo Automático continua disponível no seletor.
+- Preferências explícitas anteriores são mantidas; o valor antigo Automático é migrado para o novo padrão para evitar que a primeira compilação de shaders derrube imediatamente a qualidade.
+- A adaptação automática espera 12 segundos após ser ativada e usa quatro amostras lentas antes de reduzir o perfil.

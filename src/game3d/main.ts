@@ -26,7 +26,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { WaterMaterial } from '@babylonjs/materials/water/waterMaterial.js';
 import { SkyMaterial } from '@babylonjs/materials/sky/skyMaterial.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
-import { clampQuality, graphicsPresets, stepQuality, type QualityLevel, type QualityMode } from './graphics.js';
+import { clampQuality, graphicsPresets, recommendedQuality, stepQuality, type QualityLevel, type QualityMode } from './graphics.js';
 import { coastalElevation } from './coastal-terrain.js';
 import './style.css';
 import './minimap.css';
@@ -55,10 +55,11 @@ const assetUrl=(path:string)=>assetBase+path.replace(/^\//,'');
 const qualitySelect=document.querySelector<HTMLSelectElement>('#graphics-quality')!;
 const qualityStatus=document.querySelector<HTMLElement>('#graphics-status')!;
 const qualityBadge=document.querySelector<HTMLElement>('#graphics-active')!;
-const qualityKey='iuna-3d-quality-v1';
 const lowPowerDevice=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
-let qualityMode:QualityMode='auto';try{const savedQuality=localStorage.getItem(qualityKey);if(savedQuality&&(['auto','economic','low','medium','high','ultra'] as string[]).includes(savedQuality))qualityMode=savedQuality as QualityMode}catch{}
-let currentQuality:QualityLevel=lowPowerDevice?'low':'medium';
+const qualityKey='iuna-3d-quality-v2';
+const preferredQuality=recommendedQuality(lowPowerDevice);
+let qualityMode:QualityMode=preferredQuality;try{const savedQuality=localStorage.getItem(qualityKey),legacyQuality=localStorage.getItem('iuna-3d-quality-v1'),candidate=savedQuality||(legacyQuality&&legacyQuality!=='auto'?legacyQuality:null);if(candidate&&(['auto','economic','low','medium','high','ultra'] as string[]).includes(candidate))qualityMode=candidate as QualityMode}catch{}
+let currentQuality:QualityLevel=qualityMode==='auto'?preferredQuality:qualityMode;
 let pbrMeadow:PBRMaterialType|null=null,pbrSand:PBRMaterialType|null=null,pbrWet:PBRMaterialType|null=null,pbrGranite:PBRMaterialType|null=null;
 const {engine,backend:rendererBackend}=await createRenderer(canvas);
 const scene=new Scene(engine);scene.clearColor=new Color4(.43,.64,.67,1);scene.collisionsEnabled=false;scene.fogMode=Scene.FOGMODE_EXP2;scene.fogDensity=.0007;scene.fogColor=new Color3(.56,.7,.7);scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.12;scene.imageProcessingConfiguration.contrast=1.08;
@@ -130,10 +131,10 @@ function applyQuality(level:QualityLevel,automatic=false){
  qualityBadge.textContent=(automatic?'AUTO · ':'')+preset.label.toLocaleUpperCase('pt-BR');
  qualityStatus.textContent=rendererBackend+' · '+(automatic?'Auto · ':'')+preset.label+' · '+preset.vegetationTrees+' árvores / '+preset.vegetationShrubs+' arbustos detalhados · '+(preset.shadows?'sombras':'sem sombras')+' · '+(preset.waterReflections?'reflexos de água':'água leve')+' · '+(preset.fxaa?'suavização':'pós-processamento reduzido');
 }
-function setQualityMode(mode:QualityMode,persist=true){qualityMode=mode;if(persist){try{localStorage.setItem(qualityKey,mode)}catch{}}qualitySelect.value=mode;if(mode==='auto')applyQuality(currentQuality,true);else applyQuality(mode)}
+function setQualityMode(mode:QualityMode,persist=true){qualityMode=mode;if(persist){try{localStorage.setItem(qualityKey,mode)}catch{}}qualitySelect.value=mode;if(mode==='auto'){adaptationWarmup=12000;lowSamples=0;highSamples=0;applyQuality(currentQuality,true)}else applyQuality(mode)}
 qualitySelect.addEventListener('change',()=>setQualityMode(qualitySelect.value as QualityMode));
-let adaptationClock=0,lowSamples=0,highSamples=0;
- scene.onBeforeRenderObservable.add(()=>{if(qualityMode!=='auto')return;adaptationClock+=engine.getDeltaTime();if(adaptationClock<2000)return;adaptationClock=0;const fps=engine.getFps();if(fps<29){lowSamples++;highSamples=0}else if(fps>51){highSamples++;lowSamples=0}else{lowSamples=0;highSamples=0}if(lowSamples>=3){applyQuality(stepQuality(currentQuality,-1,qualityLimits.minimum,adaptiveMaximum),true);lowSamples=0}else if(highSamples>=8){applyQuality(stepQuality(currentQuality,1,qualityLimits.minimum,adaptiveMaximum),true);highSamples=0}});
+let adaptationClock=0,adaptationWarmup=12000,lowSamples=0,highSamples=0;
+ scene.onBeforeRenderObservable.add(()=>{if(qualityMode!=='auto')return;const dt=engine.getDeltaTime();if(adaptationWarmup>0){adaptationWarmup=Math.max(0,adaptationWarmup-dt);return}adaptationClock+=dt;if(adaptationClock<2500)return;adaptationClock=0;const fps=engine.getFps();if(fps<27){lowSamples++;highSamples=0}else if(fps>51){highSamples++;lowSamples=0}else{lowSamples=0;highSamples=0}if(lowSamples>=4){applyQuality(stepQuality(currentQuality,-1,qualityLimits.minimum,adaptiveMaximum),true);lowSamples=0}else if(highSamples>=8){applyQuality(stepQuality(currentQuality,1,qualityLimits.minimum,adaptiveMaximum),true);highSamples=0}});
 setQualityMode(qualityMode,false);
 const blockers:{x:number;z:number;r:number}[]=[],breezePlants:TransformNode[]=[];
 const broadleafTreeSlots:TransformNode[]=[],restingaThicketSlots:TransformNode[]=[];
