@@ -34,3 +34,9 @@ Esta branch não foi publicada nem enviada ao GitHub.
 - Iuna recebeu um modelo GLB humano feminino com skinning e clipes esqueléticos de idle, caminhada, corrida e salto, do pacote CC0 Animated Characters Protagonists de Kenney.
 - O modelo procedural existente permanece como contingência de carregamento. O nome do jogador e controles continuam ligados ao mesmo root de navegação.
 - A guia Marina também usa personagem humano feminino GLB com a variante de roupa florestal e pose idle esquelética, substituindo a figura procedural anterior.
+
+## Personalização e gestos da personagem
+
+- As escolhas de tom de pele, cabelo, olhos e roupa agora alteram a textura UV do modelo humano de Iuna; as combinações são geradas localmente no navegador e limitadas em cache.
+- O material da guia Marina é independente para impedir que a personalização de Iuna altere a aparência da NPC.
+- Adicionados gestos esqueléticos próprios de conversa, observação e registro no diário. Os clipes base continuam cobrindo idle, caminhada, corrida e salto.

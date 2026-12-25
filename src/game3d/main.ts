@@ -8,7 +8,7 @@ import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTextur
 import { createRenderer, type RendererBackend } from './renderer.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
-import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scalar } from '@babylonjs/core/Maths/math.scalar.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
@@ -22,6 +22,7 @@ import { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh.js';
 import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader.js';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
+import { Animation } from '@babylonjs/core/Animations/animation.js';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton.js';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
@@ -262,13 +263,16 @@ const riggedIunaAnimations=new Map<string,AnimationGroup>();
 const riggedIunaTextures=new Map<string,Texture>();
 let riggedIunaMaterial:Material|null=null;
 let activeRiggedIunaAnimation='';
+let activeGesture='';
+const characterImages=new Map<string,HTMLImageElement>();
+let characterTextureRequest=0;
 const freckleMaterial=mat('Iuna warm freckles',new Color3(.42,.2,.13));const freckles:AbstractMesh[]=[];for(const side of [-1,1])for(let i=0;i<3;i++)freckles.push(sphere('Face freckle',new Vector3(side*(.14+i*.027),2.16+(i%2)*.035,.321),new Vector3(.024,.021,.012),freckleMaterial,hero.body,6));
 function paintPlayerName(){const ctx=nameTexture.getContext() as CanvasRenderingContext2D;ctx.clearRect(0,0,512,128);ctx.fillStyle='#173b3bdc';ctx.strokeStyle='#e8d5a0';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(18,15,476,96,26);ctx.fill();ctx.stroke();ctx.fillStyle='#fff4dc';ctx.font='bold 43px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(character.name||'Jogador',256,64,440);nameTexture.update(false)}
 const originalCharacterMaterials=new Map<number,StandardMaterial>(),customMaterials=new Map<string,StandardMaterial>();
 function applyCharacterLook(){
  const tones=characterColors.skin as Record<string,Color3>,hairs=characterColors.hair as Record<string,Color3>,eyes=characterColors.eyes as Record<string,Color3>,outfits=characterColors.outfit as Record<string,{jacket:Color3;trouser:Color3;accent:Color3;bag:Color3}>;
  const outfit=outfits[character.outfit]||outfits.restinga;
- if(riggedIunaMaterial){let texture=riggedIunaTextures.get(character.outfit);if(!texture){texture=new Texture(assetUrl('assets/models/characters/kenney-protagonists/iuna-'+character.outfit+'.png'),scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);riggedIunaTextures.set(character.outfit,texture)}const material=riggedIunaMaterial as Material&{albedoTexture?:Texture|null;diffuseTexture?:Texture|null};if('albedoTexture'in material)material.albedoTexture=texture;else if('diffuseTexture'in material)material.diffuseTexture=texture}
+ if(riggedIunaMaterial)applyRiggedCharacterLook();
  for(const mesh of scene.meshes){if(!mesh.isDescendantOf(hero.root)||!(mesh.material instanceof StandardMaterial))continue;
   let color:Color3|undefined;
   if(/face|hand|nose|cheek/i.test(mesh.name))color=tones[character.skin];
@@ -282,6 +286,56 @@ function applyCharacterLook(){
  }
  for(const freckle of freckles)freckle.isVisible=character.face==='freckles';
  paintPlayerName();
+}
+function applyRiggedCharacterLook(){
+ if(!riggedIunaMaterial)return;
+ const request=++characterTextureRequest,key=`${character.outfit}:${character.skin}:${character.hair}:${character.eyes}`;
+ let texture=riggedIunaTextures.get(key);
+ if(!texture){
+  const imageKey=character.outfit;let image=characterImages.get(imageKey);
+  const recolor=(source:HTMLImageElement)=>{
+   const canvas=document.createElement('canvas');canvas.width=source.naturalWidth;canvas.height=source.naturalHeight;
+   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
+   context.drawImage(source,0,0);const pixels=context.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+   const skin=characterColors.skin[character.skin as keyof typeof characterColors.skin],hair=characterColors.hair[character.hair as keyof typeof characterColors.hair],eye=characterColors.eyes[character.eyes as keyof typeof characterColors.eyes];
+   const skinBase=new Color3(.96,.57,.44),shade=(base:Color3,factor:number)=>[base.r,base.g,base.b].map(v=>Math.round(Math.max(0,Math.min(255,v*factor*255))));
+   for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+    const i=(y*canvas.width+x)*4,r=data[i],g=data[i+1],b=data[i+2];if(data[i+3]===0)continue;
+    // The atlas keeps hand painted light and shadow; only its warm skin color family changes.
+    if(r>185&&g>75&&g<185&&b>48&&b<155&&r-g>48&&g-b>12){const lum=(r*.2126+g*.7152+b*.0722)/(skinBase.r*255*.2126+skinBase.g*255*.7152+skinBase.b*255*.0722);const c=shade(skin,Math.max(.58,Math.min(1.2,lum)));data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];continue}
+    const dark=r<72&&g<55&&b<55;
+    // The connected hair island sits around the face in the upper-left UV area.
+    // Exclude the central facial features so eyebrows and mouth remain dark.
+    const hairIsland=dark&&x<640&&y<330&&(y<175||x<205||x>405||((x<250||x>382)&&y<275));
+    if(hairIsland){const lum=Math.max(.58,Math.min(1.25,(r*.2126+g*.7152+b*.0722)/22));const c=shade(hair,lum);data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2];continue}
+    // Recolor the small pupil island while preserving its outline and the eye highlight.
+    if(dark&&x>=278&&x<=298&&y>=215&&y<=237){const lum=Math.max(.58,Math.min(1.15,(r*.2126+g*.7152+b*.0722)/24));const c=shade(eye,lum);data[i]=c[0];data[i+1]=c[1];data[i+2]=c[2]}
+   }
+   context.putImageData(pixels,0,0);
+   const customized=new DynamicTexture('Iuna look '+key,{width:canvas.width,height:canvas.height},scene,false,Texture.TRILINEAR_SAMPLINGMODE);customized.hasAlpha=true;customized.getContext().drawImage(canvas,0,0);customized.update(false);customized.wrapU=customized.wrapV=Texture.WRAP_ADDRESSMODE;
+   riggedIunaTextures.set(key,customized);texture=customized;
+   while(riggedIunaTextures.size>8){const first=riggedIunaTextures.entries().next().value as [string,Texture]|undefined;if(!first||first[0]===key)break;first[1].dispose();riggedIunaTextures.delete(first[0])}
+   if(request===characterTextureRequest)assignRiggedCharacterTexture(customized);
+  };
+  if(image?.complete&&image.naturalWidth)recolor(image);else{
+   if(!image){image=new Image();characterImages.set(imageKey,image);image.src=assetUrl(`assets/models/characters/kenney-protagonists/iuna-${character.outfit}.png`)}
+   image.addEventListener('load',()=>recolor(image!),{once:true});image.addEventListener('error',()=>console.warn('Textura de personagem indisponível; mantendo o visual-base.'),{once:true});
+  }
+ }else if(request===characterTextureRequest)assignRiggedCharacterTexture(texture);
+}
+function assignRiggedCharacterTexture(texture:Texture){const material=riggedIunaMaterial as Material&{albedoTexture?:Texture|null;diffuseTexture?:Texture|null};if('albedoTexture'in material)material.albedoTexture=texture;else if('diffuseTexture'in material)material.diffuseTexture=texture}
+function makeGesture(name:string,poses:Record<string,Vector3>){
+ if(!riggedIunaSkeleton)return;
+ const group=new AnimationGroup('Iuna gesture '+name,scene),boneByName=new Map(riggedIunaSkeleton.bones.map(bone=>[bone.name,bone]));
+ for(const [boneName,euler] of Object.entries(poses)){const bone=boneByName.get(boneName);if(!bone)continue;const rest=bone.rotationQuaternion.clone(),pose=rest.multiply(Quaternion.FromEulerAngles(euler.x,euler.y,euler.z));const track=new Animation(`${name} ${boneName}`,'rotationQuaternion',30,Animation.ANIMATIONTYPE_QUATERNION,Animation.ANIMATIONLOOPMODE_CYCLE);track.setKeys([{frame:0,value:rest},{frame:14,value:pose},{frame:34,value:pose},{frame:52,value:rest}]);group.addTargetedAnimation(track,bone)}
+ if(group.targetedAnimations.length)riggedIunaAnimations.set(name,group);else group.dispose();
+}
+function playCharacterGesture(name:'observe'|'talk'|'record'){
+ if(!riggedIunaAnimations.has(name))return;
+ activeGesture=name;
+ const current=riggedIunaAnimations.get(activeRiggedIunaAnimation);current?.stop();
+ const group=riggedIunaAnimations.get(name)!;group.stop();group.start(false);
+ group.onAnimationGroupEndObservable.addOnce(()=>{if(activeGesture===name){activeGesture='';activeRiggedIunaAnimation=''}});
 }
 function openCharacterEditor(){const el=(id:string)=>document.querySelector<HTMLInputElement|HTMLSelectElement>(id)!;el('#player-name').value=character.name==='Jogador'?'':character.name;el('#skin-tone').value=String(character.skin);el('#hair-color').value=String(character.hair);el('#eye-color').value=String(character.eyes);el('#face-style').value=character.face;el('#outfit-style').value=String(character.outfit);document.querySelector<HTMLElement>('#character-editor')!.hidden=false;keys.clear();clearTouchInputs()}
 document.querySelector('#character-button')!.addEventListener('click',openCharacterEditor);
@@ -300,6 +354,7 @@ async function loadRiggedIuna(){
   hero.rigVisual.rotation.y=Math.PI;
   for(const mesh of model.meshes){
    if(mesh.getTotalVertices()===0||!mesh.material)continue;
+   const cloned=mesh.material.clone('Iuna customizable material');if(cloned)mesh.material=cloned;
    const material=mesh.material as Material&{albedoTexture?:Texture|null;albedoColor?:Color3;diffuseTexture?:Texture|null;diffuseColor?:Color3;roughness?:number;metallic?:number};
    riggedIunaMaterial=mesh.material;
    if('albedoTexture'in material){if(material.albedoColor)material.albedoColor=Color3.White();if('roughness'in material)material.roughness=.82;if('metallic'in material)material.metallic=0}
@@ -312,6 +367,9 @@ async function loadRiggedIuna(){
     if(source){const group=new AnimationGroup('Iuna '+clip,scene),boneByName=new Map(riggedIunaSkeleton.bones.map(bone=>[bone.name,bone]));for(const targeted of source.targetedAnimations){const targetName=(targeted.target as {name?:string}).name,target=targetName?boneByName.get(targetName):undefined;if(target)group.addTargetedAnimation(targeted.animation.clone(true),target)}if(group.targetedAnimations.length)riggedIunaAnimations.set(clip,group);else group.dispose()}
     for(const group of imported.animationGroups)group.dispose();for(const mesh of imported.meshes)mesh.dispose(false,false);for(const skeleton of imported.skeletons)skeleton.dispose();
    }
+   makeGesture('observe',{Head:new Vector3(.12,0,0),RightArm:new Vector3(-.8,0,-.24),RightForeArm:new Vector3(-.62,0,0),LeftArm:new Vector3(-.5,0,.18),LeftForeArm:new Vector3(-.42,0,0)});
+   makeGesture('talk',{Head:new Vector3(-.08,.08,0),RightArm:new Vector3(-.18,0,-.58),RightForeArm:new Vector3(-.22,0,0)});
+   makeGesture('record',{Head:new Vector3(.1,0,0),RightArm:new Vector3(-.42,0,-.32),RightForeArm:new Vector3(-.34,0,0),LeftArm:new Vector3(-.22,0,.22)});
   }
   hero.body.setEnabled(false);hero.leftLeg.setEnabled(false);hero.rightLeg.setEnabled(false);for(const arm of hero.arms)arm.setEnabled(false);hero.rigVisual.setEnabled(true);
   applyCharacterLook();
@@ -329,7 +387,7 @@ async function loadRiggedGuide(){
   const folder=assetUrl('assets/models/characters/kenney-protagonists/'),model=await SceneLoader.ImportMeshAsync(null,folder,'character-feminine.glb',scene);
   const roots=model.meshes.filter(mesh=>!mesh.parent||!model.meshes.includes(mesh.parent as AbstractMesh));for(const root of roots)root.parent=guideRigVisual;
   const texture=new Texture(folder+'iuna-forest.png',scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
-  for(const mesh of model.meshes){if(mesh.getTotalVertices()===0||!mesh.material)continue;const material=mesh.material as Material&{albedoTexture?:Texture|null;albedoColor?:Color3;roughness?:number;metallic?:number};if('albedoTexture'in material){material.albedoTexture=texture;if(material.albedoColor)material.albedoColor=Color3.White();if('roughness'in material)material.roughness=.84;if('metallic'in material)material.metallic=0}}
+  for(const mesh of model.meshes){if(mesh.getTotalVertices()===0||!mesh.material)continue;const cloned=mesh.material.clone('Marina independent material');if(cloned)mesh.material=cloned;const material=mesh.material as Material&{albedoTexture?:Texture|null;albedoColor?:Color3;roughness?:number;metallic?:number};if('albedoTexture'in material){material.albedoTexture=texture;if(material.albedoColor)material.albedoColor=Color3.White();if('roughness'in material)material.roughness=.84;if('metallic'in material)material.metallic=0}}
   const skeleton=model.skeletons[0],imported=await SceneLoader.ImportMeshAsync(null,folder,'idle.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
   if(skeleton&&source){const idle=new AnimationGroup('Marina idle',scene),byName=new Map(skeleton.bones.map(bone=>[bone.name,bone]));for(const targeted of source.targetedAnimations){const name=(targeted.target as {name?:string}).name,target=name?byName.get(name):undefined;if(target)idle.addTargetedAnimation(targeted.animation.clone(true),target)}if(idle.targetedAnimations.length)idle.start(true);else idle.dispose()}
   for(const group of imported.animationGroups)group.dispose();for(const mesh of imported.meshes)mesh.dispose(false,false);for(const clipSkeleton of imported.skeletons)clipSkeleton.dispose();
@@ -412,8 +470,8 @@ function hud(){const id=currentMission();missionTitle.textContent=id?missionName
 function say(s:string){toast.textContent=s;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.classList.remove('show'),2400)}
 function photoMarkup(e:Entry){if(!e.image)return'';return'<figure class="field-photo"><img src="'+assetUrl(e.image)+'" alt="Foto de referência: '+e.name+'" loading="lazy"><figcaption>Foto de referência · '+(e.photoCredit||'crédito na fonte')+(e.photoUrl?' · <a href="'+e.photoUrl+'" target="_blank" rel="noopener">origem e licença</a>':'')+'</figcaption></figure>'}
 function sourceMarkup(e:Entry){if(!e.sources?.length)return'';return'<section class="entry-sources"><h2>Fontes consultadas</h2><ul>'+e.sources.map(s=>'<li><a href="'+s.url+'" target="_blank" rel="noopener">'+s.label+'</a></li>').join('')+'</ul></section>'}
-function openEntry(e:Entry){active=e;document.querySelector('#dialog-title')!.textContent=e.name;const latin=e.latin?'<p class="scientific-name"><i>'+e.latin+'</i></p>':'';document.querySelector('#dialog-content')!.innerHTML=photoMarkup(e)+latin+'<p><b>Habitat de referência:</b> '+e.habitat+'</p><p><b>Para observar:</b> '+e.about+'</p>'+(e.editorialNote?'<p class="editorial-note">'+e.editorialNote+'</p>':'')+sourceMarkup(e)+'<p class="note">Registro de aprendizagem. Esta interação não cria nem valida um registro de campo.</p>';const action=document.querySelector<HTMLButtonElement>('#dialog-action')!;action.textContent=saved.discovered.includes(e.id)?'Já está no diário':'Registrar descoberta';document.querySelector<HTMLElement>('#dialog')!.hidden=false;keys.clear();clearTouchInputs()}
-function record(){document.querySelector<HTMLElement>('#dialog')!.hidden=true;if(active){if(!saved.discovered.includes(active.id))saved.discovered.push(active.id);if(!saved.completed.includes(active.id))saved.completed.push(active.id);const n=active.name;saved.completed=saved.completed.filter(x=>missionOrder.includes(x));save();say(n+' registrado no diário de campo')}active=null}
+function openEntry(e:Entry){active=e;playCharacterGesture(e.kind==='guide'?'talk':'observe');document.querySelector('#dialog-title')!.textContent=e.name;const latin=e.latin?'<p class="scientific-name"><i>'+e.latin+'</i></p>':'';document.querySelector('#dialog-content')!.innerHTML=photoMarkup(e)+latin+'<p><b>Habitat de referência:</b> '+e.habitat+'</p><p><b>Para observar:</b> '+e.about+'</p>'+(e.editorialNote?'<p class="editorial-note">'+e.editorialNote+'</p>':'')+sourceMarkup(e)+'<p class="note">Registro de aprendizagem. Esta interação não cria nem valida um registro de campo.</p>';const action=document.querySelector<HTMLButtonElement>('#dialog-action')!;action.textContent=saved.discovered.includes(e.id)?'Já está no diário':'Registrar descoberta';document.querySelector<HTMLElement>('#dialog')!.hidden=false;keys.clear();clearTouchInputs()}
+function record(){document.querySelector<HTMLElement>('#dialog')!.hidden=true;if(active){playCharacterGesture('record');if(!saved.discovered.includes(active.id))saved.discovered.push(active.id);if(!saved.completed.includes(active.id))saved.completed.push(active.id);const n=active.name;saved.completed=saved.completed.filter(x=>missionOrder.includes(x));save();say(n+' registrado no diário de campo')}active=null}
 document.querySelector('#dialog-action')!.addEventListener('click',record);document.querySelectorAll('.close-dialog').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll<HTMLElement>('.dialog').forEach(d=>d.hidden=true);active=null}));
 function journal(){const cards=entries.filter(e=>e.kind==='flora'||e.kind==='fauna'||e.kind==='lookout');document.querySelector('#album-content')!.innerHTML='<div class="album-grid">'+cards.map(e=>{const found=saved.discovered.includes(e.id);return'<article class="album-card '+(found?'':'locked')+'">'+(found?photoMarkup(e):'')+'<b>'+(found?e.name:'Descoberta ainda não registrada')+'</b><small>'+(found&&e.latin?'<i>'+e.latin+'</i>':found?'Ecossistema':'Explore para revelar a ficha')+'</small><small>'+(found?e.habitat:'Fauna e flora costeira')+'</small>'+(found&&e.editorialNote?'<small class="editorial-note">'+e.editorialNote+'</small>':'')+'</article>'}).join('')+'</div><p><b>Missões:</b> '+saved.completed.length+' de '+missionOrder.length+' registradas</p><section class="sources-panel"><h2>Fontes para estudo</h2><ul><li><a href="'+icmbioUrl+'" target="_blank" rel="noopener">ICMBio — APA da Baleia Franca, objetivos, documentos e limites</a></li><li><a href="'+planUrl+'" target="_blank" rel="noopener">Plano de Manejo — capítulos de flora, cetáceos, aves, fauna terrestre e conservação</a></li><li><a href="https://www.gov.br/icmbio/pt-br/assuntos/biodiversidade/unidade-de-conservacao/unidades-de-biomas/marinho/lista-de-ucs/apa-da-baleia-franca/arquivos/shapes__zoneamento__apa_baleia_franca.zip" target="_blank" rel="noopener">Dados oficiais do zoneamento (ICMBio, 2020)</a></li><li><a href="https://floradobrasil.jbrj.gov.br/" target="_blank" rel="noopener">Flora e Funga do Brasil — Jardim Botânico do Rio de Janeiro</a></li><li><a href="https://www.gbif.org/occurrence/6510768807" target="_blank" rel="noopener">GBIF — registro regional de Ctenomys minutus em Jaguaruna</a></li></ul><p>As fichas separam referência taxonômica, informação regional e posição ilustrativa. Consulte a referência e a observação editorial de cada espécie; a localização dentro da APA requer confirmação em inventários e fontes especializadas.</p></section>';document.querySelector<HTMLElement>('#album')!.hidden=false}
 document.querySelector('#journal-button')!.addEventListener('click',journal);document.querySelector('#album-close')!.addEventListener('click',()=>document.querySelector<HTMLElement>('#album')!.hidden=true);document.querySelector('#touch-action')!.addEventListener('click',()=>near&&openEntry(near));
@@ -429,7 +487,7 @@ const paused=!document.querySelector<HTMLElement>('#dialog')!.hidden||!document.
 if(paused)walk.set(0,0,0);const sprinting=(keys.has('control')||touch.has('sprint'))&&walk.lengthSquared()>.001;const speed=walk.lengthSquared()>.001?(sprinting?8.0:5.2):0;if(speed)walk.normalize();const response=1-Math.exp(-dt*(speed?7:9));velocity.x=Scalar.Lerp(velocity.x,walk.x*speed,response);velocity.z=Scalar.Lerp(velocity.z,walk.z*speed,response);
 const tryX=Scalar.Clamp(hero.root.position.x+velocity.x*dt,-84,78),tryZ=Scalar.Clamp(hero.root.position.z+velocity.z*dt,-124,112);const blocked=(x:number,z:number)=>blockers.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+.58);
 let nextX=hero.root.position.x,nextZ=hero.root.position.z;if(!blocked(tryX,tryZ)){nextX=tryX;nextZ=tryZ}else{if(!blocked(tryX,nextZ))nextX=tryX;if(!blocked(nextX,tryZ))nextZ=tryZ;velocity.scaleInPlace(.55)}if(jumpRequested&&!paused&&jumpHeight<=0.001)jumpVelocity=7.2;jumpRequested=false;if(jumpHeight>0||jumpVelocity>0){jumpVelocity-=19*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0}}hero.root.position.x=nextX;hero.root.position.y=coastalElevation(nextX,nextZ)+jumpHeight;hero.root.position.z=nextZ;
-const moving=velocity.lengthSquared()>.12,airborne=jumpHeight>.08;if(moving){const targetYaw=Math.atan2(velocity.x,velocity.z),diff=Math.atan2(Math.sin(targetYaw-hero.root.rotation.y),Math.cos(targetYaw-hero.root.rotation.y));hero.root.rotation.y+=diff*(1-Math.exp(-dt*10))}const gait=Math.min(1,Math.sqrt(velocity.lengthSquared())/4.8),step=t*(sprinting?13.2:10);hero.body.position.y=.018+Math.sin(t*(moving?10:1.8))*(moving?.026:.012);hero.body.rotation.z=Scalar.Lerp(hero.body.rotation.z,moving?Math.sin(step)*.025:0,1-Math.exp(-dt*(moving?8:5)));hero.leftLeg.rotation.x=airborne ? .34 : Math.sin(step)*.48*gait;hero.rightLeg.rotation.x=airborne ? -.34 : -Math.sin(step)*.48*gait;hero.arms[0].rotation.x=airborne ? -.62 : -Math.sin(step)*.34*gait;hero.arms[1].rotation.x=airborne ? -.62 : Math.sin(step)*.34*gait;const riggedClip=airborne?'jump':moving?(sprinting?'run':'walk'):'idle';if(riggedClip!==activeRiggedIunaAnimation){riggedIunaAnimations.get(activeRiggedIunaAnimation)?.stop();const next=riggedIunaAnimations.get(riggedClip);if(next){next.start(riggedClip!=='jump');activeRiggedIunaAnimation=riggedClip}}hero.scarfTail.rotation.z=-.28+Math.sin(t*3.2)*.045+Math.sin(step+.8)*.07*gait;for(let i=0;i<breezePlants.length;i++)breezePlants[i].rotation.z=Math.sin(t*.8+i*.73)*.025;hero.shadow.position.x=hero.root.position.x;hero.shadow.position.y=coastalElevation(hero.root.position.x,hero.root.position.z)+.01;hero.shadow.position.z=hero.root.position.z;camera.target=Vector3.Lerp(camera.target,new Vector3(hero.root.position.x,hero.root.position.y+1,hero.root.position.z),1-Math.exp(-dt*6));
+const moving=velocity.lengthSquared()>.12,airborne=jumpHeight>.08;if(moving){const targetYaw=Math.atan2(velocity.x,velocity.z),diff=Math.atan2(Math.sin(targetYaw-hero.root.rotation.y),Math.cos(targetYaw-hero.root.rotation.y));hero.root.rotation.y+=diff*(1-Math.exp(-dt*10))}const gait=Math.min(1,Math.sqrt(velocity.lengthSquared())/4.8),step=t*(sprinting?13.2:10);hero.body.position.y=.018+Math.sin(t*(moving?10:1.8))*(moving?.026:.012);hero.body.rotation.z=Scalar.Lerp(hero.body.rotation.z,moving?Math.sin(step)*.025:0,1-Math.exp(-dt*(moving?8:5)));hero.leftLeg.rotation.x=airborne ? .34 : Math.sin(step)*.48*gait;hero.rightLeg.rotation.x=airborne ? -.34 : -Math.sin(step)*.48*gait;hero.arms[0].rotation.x=airborne ? -.62 : -Math.sin(step)*.34*gait;hero.arms[1].rotation.x=airborne ? -.62 : Math.sin(step)*.34*gait;if(activeGesture&&moving){riggedIunaAnimations.get(activeGesture)?.stop();activeGesture=''}const riggedClip=airborne?'jump':moving?(sprinting?'run':'walk'):'idle';if(!activeGesture&&riggedClip!==activeRiggedIunaAnimation){riggedIunaAnimations.get(activeRiggedIunaAnimation)?.stop();const next=riggedIunaAnimations.get(riggedClip);if(next){next.start(riggedClip!=='jump');activeRiggedIunaAnimation=riggedClip}}hero.scarfTail.rotation.z=-.28+Math.sin(t*3.2)*.045+Math.sin(step+.8)*.07*gait;for(let i=0;i<breezePlants.length;i++)breezePlants[i].rotation.z=Math.sin(t*.8+i*.73)*.025;hero.shadow.position.x=hero.root.position.x;hero.shadow.position.y=coastalElevation(hero.root.position.x,hero.root.position.z)+.01;hero.shadow.position.z=hero.root.position.z;camera.target=Vector3.Lerp(camera.target,new Vector3(hero.root.position.x,hero.root.position.y+1,hero.root.position.z),1-Math.exp(-dt*6));
 for(let i=0;i<ripples.length;i++){ripples[i].position.x=82+Math.sin(t*.6+i)*1.2;ripples[i].visibility=.12+Math.max(0,Math.sin(t*.9+i*.8))*.22}
 for(let i=0;i<birds.length;i++){birds[i].position.x=-35+i*13+Math.sin(t*.16+i)*4;birds[i].position.y=14+Math.sin(t*.8+i)*.4}
 near=null;let best=5;for(const e of entries){const d=Math.hypot(hero.root.position.x-e.position.x,hero.root.position.z-e.position.z);if(d<best){best=d;near=e}}hint.hidden=!near;if(near){hintText.textContent=near.kind==='guide'?'Conversar':near.kind==='lookout'?'Observar o mar':near.kind==='beach'?'Explorar a praia':'Observar '+near.name;if(lastHint!==near.id){lastHint=near.id;say(near.name)}}else lastHint='';
