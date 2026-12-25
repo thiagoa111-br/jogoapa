@@ -11,6 +11,11 @@ test('presets define five ordered levels with progressively greater render detai
   assert.equal(graphicsPresets.economic.waterReflections, false);
   assert.equal(graphicsPresets.medium.waterReflections, true);
   assert.equal(graphicsPresets.ultra.bloom, true);
+  assert.deepEqual(levels.map((level) => graphicsPresets[level].vegetationTrees), [6, 10, 16, 24, 36]);
+  assert.deepEqual(levels.map((level) => graphicsPresets[level].vegetationShrubs), [8, 14, 24, 36, 57]);
+  assert.ok(levels.every((level) => graphicsPresets[level].waterWind > 0));
+  assert.equal(graphicsPresets.economic.environmentIntensity, 0);
+  assert.ok(graphicsPresets.ultra.environmentIntensity > graphicsPresets.high.environmentIntensity);
 });
 
 test('quality adaptation respects device limits and cannot step beyond either endpoint', () => {

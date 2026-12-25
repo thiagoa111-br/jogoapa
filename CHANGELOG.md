@@ -1,0 +1,24 @@
+# Registro de alterações
+
+## IUNA 2.0 — vertical slice (em desenvolvimento)
+
+- Introduzido inicializador de renderização que tenta WebGPU e recua para WebGL 2 se indisponível ou se a inicialização falhar.
+- Adicionado parâmetro de diagnóstico `?renderer=webgl` para exercitar o backend de compatibilidade.
+- O painel de desenvolvimento F3 agora inclui backend, draw calls, triângulos ativos, texturas e heap quando mensurável.
+- Adicionado um modelo CC0 de costão da Poly Haven à cena e aos créditos.
+- Tornada irregular a borda da faixa de praia; reduzida a intensidade da ondulação da água e a largura das trilhas.
+- Compartilhada por instâncias a geometria repetida dos troncos da vegetação procedural; mantidas as silhuetas e escalas por tipo de árvore.
+- Reposicionada a espuma procedural para acompanhar a costa curva, com ondas visuais menos altas e menos agressivas.
+- Corrigida a transformação herdada do glTF no marco de costão para colocá-lo em coordenadas absolutas da enseada.
+- A borda inicial da malha oceânica agora segue a mesma curva da praia, eliminando a linha reta do retângulo de água.
+- Desativado o costão fotogramétrico CC0 após a inspeção revelar silhueta escura e recorte defeituoso no WebGL 2; o recurso continua documentado e preservado.
+- Preservadas a versão 2D, a arquitetura Vite, o progresso local e os arquivos gráficos locais que já estavam alterados.
+
+Esta branch não foi publicada nem enviada ao GitHub.
+
+## Configurações gráficas dinâmicas
+
+- Econômico, Baixo, Médio, Alto e Ultra aplicam resolução interna, sombras, água, neblina, iluminação ambiental e quantidade de árvores e arbustos GLB em tempo real. Automático ajusta qualidade com histerese a partir do FPS observado.
+- O limite de arbustos do Ultra foi alinhado aos 57 slots disponíveis após os recortes de posição do cenário.
+- Os modelos GLB substituem a vegetação procedural nos slots escolhidos pelo perfil; se o carregamento falhar, a vegetação procedural permanece disponível.
+- Testes cobrem a progressão dos presets e os limites da adaptação. A medição em hardware físico continua pendente.

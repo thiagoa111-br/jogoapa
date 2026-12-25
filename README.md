@@ -66,3 +66,7 @@ O [documento mestre](./docs/IUNA_MASTER_PROMPT.md) orienta as próximas etapas s
 ## Versão nativa para Windows
 
 O projeto mantém a versão web e inclui uma fatia nativa paralela em Godot 4.8 Forward+, com personagem 3D rigada, animações, terreno PBR, água animada, camada cartográfica oficial separada da cena ilustrativa e diário ambiental. O executável autocontido está em `release/IunaNextGen.exe`; controles e build estão em [`native-godot/README.md`](./native-godot/README.md). A versão nativa salva progresso em `user://` e não importa automaticamente os saves do navegador. Fotografias com licença NC destinam esta build a uso não comercial/educativo.
+
+## IUNA 2.0 — trabalho incremental
+
+A branch `iuna-2.0-vertical-slice` mantém a versão original e as alterações locais. A cena 3D pode inicializar com WebGPU e recua para WebGL 2; `?renderer=webgl` força o fallback para checagem. No servidor Vite, pressione F3 para abrir o diagnóstico de desenvolvimento. Consulte [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`ROADMAP.md`](./ROADMAP.md), [`PERFORMANCE_REPORT.md`](./PERFORMANCE_REPORT.md) e [`TEST_REPORT.md`](./TEST_REPORT.md) para o estado medido e pendências.
