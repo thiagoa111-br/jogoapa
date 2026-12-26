@@ -40,3 +40,8 @@ Esta branch não foi publicada nem enviada ao GitHub.
 - As escolhas de tom de pele, cabelo, olhos e roupa agora alteram a textura UV do modelo humano de Iuna; as combinações são geradas localmente no navegador e limitadas em cache.
 - O material da guia Marina é independente para impedir que a personalização de Iuna altere a aparência da NPC.
 - Adicionados gestos esqueléticos próprios de conversa, observação e registro no diário. Os clipes base continuam cobrindo idle, caminhada, corrida e salto.
+
+## Correção de pose e caminhada
+
+- Os braços dos modelos GLB são reposicionados após a avaliação dos clipes, evitando a pose em T do material de animação idle.
+- O balanço leve dos braços de Iuna acompanha a velocidade da caminhada e da corrida; os gestos de observação, conversa e registro continuam com prioridade enquanto ativos.

@@ -9,6 +9,7 @@ import { createRenderer, type RendererBackend } from './renderer.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { Quaternion, Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Space } from '@babylonjs/core/Maths/math.axis.js';
 import { Scalar } from '@babylonjs/core/Maths/math.scalar.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
@@ -23,6 +24,7 @@ import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader.js';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
 import { Animation } from '@babylonjs/core/Animations/animation.js';
+import { Bone } from '@babylonjs/core/Bones/bone.js';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton.js';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
@@ -264,6 +266,7 @@ const riggedIunaTextures=new Map<string,Texture>();
 let riggedIunaMaterial:Material|null=null;
 let activeRiggedIunaAnimation='';
 let activeGesture='';
+let riggedGuideSkeleton:Skeleton|null=null;
 const characterImages=new Map<string,HTMLImageElement>();
 let characterTextureRequest=0;
 const freckleMaterial=mat('Iuna warm freckles',new Color3(.42,.2,.13));const freckles:AbstractMesh[]=[];for(const side of [-1,1])for(let i=0;i<3;i++)freckles.push(sphere('Face freckle',new Vector3(side*(.14+i*.027),2.16+(i%2)*.035,.321),new Vector3(.024,.021,.012),freckleMaterial,hero.body,6));
@@ -388,13 +391,31 @@ async function loadRiggedGuide(){
   const roots=model.meshes.filter(mesh=>!mesh.parent||!model.meshes.includes(mesh.parent as AbstractMesh));for(const root of roots)root.parent=guideRigVisual;
   const texture=new Texture(folder+'iuna-forest.png',scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
   for(const mesh of model.meshes){if(mesh.getTotalVertices()===0||!mesh.material)continue;const cloned=mesh.material.clone('Marina independent material');if(cloned)mesh.material=cloned;const material=mesh.material as Material&{albedoTexture?:Texture|null;albedoColor?:Color3;roughness?:number;metallic?:number};if('albedoTexture'in material){material.albedoTexture=texture;if(material.albedoColor)material.albedoColor=Color3.White();if('roughness'in material)material.roughness=.84;if('metallic'in material)material.metallic=0}}
-  const skeleton=model.skeletons[0],imported=await SceneLoader.ImportMeshAsync(null,folder,'idle.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
+  const skeleton=model.skeletons[0];riggedGuideSkeleton=skeleton||null;const imported=await SceneLoader.ImportMeshAsync(null,folder,'idle.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
   if(skeleton&&source){const idle=new AnimationGroup('Marina idle',scene),byName=new Map(skeleton.bones.map(bone=>[bone.name,bone]));for(const targeted of source.targetedAnimations){const name=(targeted.target as {name?:string}).name,target=name?byName.get(name):undefined;if(target)idle.addTargetedAnimation(targeted.animation.clone(true),target)}if(idle.targetedAnimations.length)idle.start(true);else idle.dispose()}
   for(const group of imported.animationGroups)group.dispose();for(const mesh of imported.meshes)mesh.dispose(false,false);for(const clipSkeleton of imported.skeletons)clipSkeleton.dispose();
   for(const mesh of guide.getChildMeshes())if(!mesh.isDescendantOf(guideRigVisual))mesh.setEnabled(false);guideRigVisual.setEnabled(true);console.info('Marina GLB CC0 carregada com animação idle.');
  }catch(error){console.warn('Modelo rigado da guia indisponível; mantendo o modelo de contingência.',error)}
 }
 void loadRiggedGuide();
+function aimBoneAt(bone:Bone,node:TransformNode,localDirection:Vector3){
+ const currentDirection=bone.getDirection(Vector3.Up(),node).normalize(),targetDirection=Vector3.TransformNormal(localDirection,node.getWorldMatrix()).normalize();
+ const dot=Scalar.Clamp(Vector3.Dot(currentDirection,targetDirection),-1,1);if(dot>.9998||dot<-.9998)return;
+ const axis=Vector3.Cross(currentDirection,targetDirection),delta=new Quaternion(axis.x,axis.y,axis.z,1+dot).normalize();
+ bone.setRotationQuaternion(delta.multiply(bone.getRotationQuaternion(Space.WORLD,node)),Space.WORLD,node);
+}
+function settleArms(skeleton:Skeleton|null,node:TransformNode,phase:number,moving:boolean){
+ if(!skeleton||!node.isEnabled())return;
+ const bones=new Map(skeleton.bones.map(bone=>[bone.name,bone]));
+ for(const side of [-1,1]){
+  const suffix=side<0?'Left':'Right',clavicle=bones.get(suffix+'Shoulder'),shoulder=bones.get(suffix+'Arm'),forearm=bones.get(suffix+'ForeArm');
+  if(!shoulder||!forearm)continue;
+  const swing=moving?Math.sin(phase+(side<0?0:Math.PI))*.24:Math.sin(phase*.28+(side<0?0:Math.PI))*.018;
+  if(clavicle)aimBoneAt(clavicle,node,new Vector3(side*.42+swing*.45,-.9,.08));
+  aimBoneAt(shoulder,node,new Vector3(side*.13+swing,-1,.07));
+  aimBoneAt(forearm,node,new Vector3(-side*.035+swing*.38,-1,.16));
+ }
+}
 function creature(kind:'tuco'|'lizard',p:Vector3){const root=new TransformNode(kind==='tuco'?'Tuco-tuco das dunas':'Tropidurus imbituba · rocky shore illustration',scene);root.position.copyFrom(p);if(kind==='tuco'){const fur=mat('Tuco-tuco sandy coat',new Color3(.46,.31,.22)),muzzle=mat('Tuco-tuco pale muzzle',new Color3(.68,.5,.35));sphere('Tuco-tuco rounded body',new Vector3(0,.58,0),new Vector3(1.7,.95,1.2),fur,root,12);sphere('Tuco-tuco compact head',new Vector3(.55,.83,.04),new Vector3(.8,.72,.75),fur,root,12);sphere('Tuco-tuco muzzle',new Vector3(.91,.68,.04),new Vector3(.42,.32,.45),muzzle,root,9);for(const side of [-1,1]){sphere('Small rounded tuco-tuco ear',new Vector3(.4,1.18,side*.29),new Vector3(.22,.25,.18),fur,root,7);sphere('Tuco-tuco dark eye',new Vector3(.88,.96,side*.28),new Vector3(.075,.09,.06),M.hair,root,7);for(let w=0;w<2;w++){const whisker=MeshBuilder.CreateTube('Fine tuco-tuco whisker',{path:[new Vector3(1.08,.68,side*.2),new Vector3(1.36,.7+w*.06,side*(.42+w*.08))],radius:.012,tessellation:4},scene);whisker.material=M.cream;whisker.parent=root}}for(let i=0;i<4;i++){const leg=cap('Short burrowing foot',new Vector3((i%2)*.9-.45,.25,i<2?-.42:.42),.34,.095,fur,root);leg.rotation.z=(i%2?1:-1)*.28;sphere('Broad digging claw',new Vector3((i%2)*.9-.45,.16,i<2?-.51:.51),new Vector3(.2,.11,.12),muzzle,root,6)}sphere('Tuco-tuco soft back highlight',new Vector3(-.18,.94,-.02),new Vector3(.88,.2,.94),muzzle,root,9)}else{const scale=mat('Rock-dappled olive lizard scales',new Color3(.42,.48,.35)),belly=mat('Warm pale lizard underside',new Color3(.68,.64,.51)),darkScale=mat('Lizard mottled saddle patches',new Color3(.3,.35,.29));sphere('Tropidurus broad flattened torso',new Vector3(0,.24,0),new Vector3(1.5,.4,.72),scale,root,14);sphere('Tropidurus pale belly',new Vector3(.05,.1,0),new Vector3(1.12,.18,.58),belly,root,12);sphere('Tropidurus triangular head',new Vector3(.68,.34,0),new Vector3(.66,.42,.55),scale,root,12);sphere('Tropidurus blunt snout',new Vector3(1,.25,0),new Vector3(.36,.22,.39),belly,root,9);for(let i=0;i<5;i++){const patch=sphere('Natural mottled dorsal marking',new Vector3(.25-i*.23,.44,(i%2?1:-1)*.18),new Vector3(.25,.08,.17),darkScale,root,7);patch.rotation.y=i*.35}for(const side of [-1,1]){sphere('Lizard eye ridge',new Vector3(.86,.51,side*.19),new Vector3(.18,.12,.12),darkScale,root,7);sphere('Lizard dark alert eye',new Vector3(.93,.49,side*.245),new Vector3(.075,.075,.05),M.hair,root,7);sphere('Lizard eye glint',new Vector3(.95,.51,side*.278),new Vector3(.02,.02,.015),M.cream,root,6)}for(const [x,side] of [[-.43,-1],[-.43,1],[.43,-1],[.43,1]]){const limb=cap('Splayed rock-gripping lizard limb',new Vector3(x,.16,side*.35),.48,.075,scale,root);limb.rotation.z=x<0?-.7:.7;limb.rotation.x=side*.65;const footX=x+(x<0?-.14:.16);sphere('Lizard palm on rock',new Vector3(footX,.07,side*.55),new Vector3(.2,.08,.16),scale,root,7);for(let toe=0;toe<3;toe++){const toeMesh=MeshBuilder.CreateCylinder('Fine lizard toes', {height:.25,diameterTop:.025,diameterBottom:.06,tessellation:5},scene);toeMesh.position.set(footX+(toe-1)*.08,.06,side*(.61+Math.abs(toe-1)*.04));toeMesh.rotation.x=Math.PI/2;toeMesh.rotation.z=(toe-1)*.24;toeMesh.material=scale;toeMesh.parent=root}}
  for(let i=0;i<4;i++){const segment=cap('Tapered lizard tail segment',new Vector3(-.82-i*.24,.22,0),.55,.16-i*.028,i%2?scale:darkScale,root);segment.rotation.z=Math.PI/2}for(let i=0;i<7;i++)sphere('Small keeled back scale',new Vector3(.38-i*.16,.47,0),new Vector3(.11,.065,.12),darkScale,root,6)}return root}
 const tucoBurrow=sphere('Tuco-tuco burrow mouth',entries[5].position.add(new Vector3(0,.05,1.5)),new Vector3(1.7,.12,1.15),M.bark,undefined,10);if(tucoBurrow.material)tucoBurrow.material.alpha=.8;const tuco=creature('tuco',entries[5].position.add(new Vector3(0,-.2,1.5)));tuco.scaling.setAll(.58);const lizard=creature('lizard',entries[4].position.add(new Vector3(0,.72,0)));lizard.scaling.setAll(.75);lizard.rotation.y=-.5;
@@ -492,6 +513,11 @@ for(let i=0;i<ripples.length;i++){ripples[i].position.x=82+Math.sin(t*.6+i)*1.2;
 for(let i=0;i<birds.length;i++){birds[i].position.x=-35+i*13+Math.sin(t*.16+i)*4;birds[i].position.y=14+Math.sin(t*.8+i)*.4}
 near=null;let best=5;for(const e of entries){const d=Math.hypot(hero.root.position.x-e.position.x,hero.root.position.z-e.position.z);if(d<best){best=d;near=e}}hint.hidden=!near;if(near){hintText.textContent=near.kind==='guide'?'Conversar':near.kind==='lookout'?'Observar o mar':near.kind==='beach'?'Explorar a praia':'Observar '+near.name;if(lastHint!==near.id){lastHint=near.id;say(near.name)}}else lastHint='';
 const m=currentMission();region.textContent=hero.root.position.z>48?'SERRA DO TABULEIRO · TRECHO EDUCATIVO':hero.root.position.z< -58?'DUNAS DO SETOR SUL · APA':'ENSEADA DO VENTO · APA DA BALEIA FRANCA';if(m==='tuco')region.textContent='DUNAS DO SETOR SUL · APA';if(mapTick>.05){if(mapView==='scene'||!minimap.classList.contains('expanded'))drawMap();mapTick=0}});
+scene.onAfterAnimationsObservable.add(()=>{
+ const moving=velocity.lengthSquared()>.12,sprinting=keys.has('control')||touch.has('sprint'),phase=clock*(sprinting?10:7);
+ if(!activeGesture)settleArms(riggedIunaSkeleton,hero.rigVisual,phase,moving);
+ settleArms(riggedGuideSkeleton,guideRigVisual,clock*.65,false);
+});
 let loadingFinished=false;const finishLoading=()=>{if(loadingFinished)return;loadingFinished=true;const l=document.querySelector<HTMLElement>('#loading');if(l){l.style.opacity='0';setTimeout(()=>l.remove(),550)}};scene.executeWhenReady(finishLoading);window.setTimeout(finishLoading,8000);
 window.addEventListener('resize',()=>engine.resize());
 if(import.meta.env.DEV){void (async()=>{const {SceneInstrumentation}=await import('@babylonjs/core/Instrumentation/sceneInstrumentation.js');const instrumentation=new SceneInstrumentation(scene);const panel=document.createElement('aside');panel.className='dev-performance';panel.hidden=true;panel.setAttribute('aria-label','Diagnóstico gráfico de desenvolvimento');document.querySelector('#game-shell')!.append(panel);window.addEventListener('keydown',e=>{if(e.code==='F3'&&!e.repeat){e.preventDefault();panel.hidden=!panel.hidden}});window.setInterval(()=>{if(panel.hidden)return;const fps=engine.getFps(),indices=scene.getActiveIndices(),memory=(performance as Performance&{memory?:{usedJSHeapSize:number}}).memory;panel.textContent='IUNA DEV · '+rendererBackend+' · '+currentQuality+'\n'+Math.round(fps)+' FPS · '+(fps?Math.round(1000/fps):0)+' ms/quadro\n'+instrumentation.drawCallsCounter.current+' draw calls · '+scene.getActiveMeshes().length+' meshes ativos\n'+Math.round(indices/3).toLocaleString('pt-BR')+' triângulos ativos · '+scene.textures.length+' texturas'+(memory?' · heap '+Math.round(memory.usedJSHeapSize/1048576)+' MB':'')},500)})()}
