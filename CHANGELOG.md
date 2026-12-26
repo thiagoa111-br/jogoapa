@@ -45,3 +45,4 @@ Esta branch não foi publicada nem enviada ao GitHub.
 
 - Os braços dos modelos GLB são reposicionados após a avaliação dos clipes, evitando a pose em T do material de animação idle.
 - O balanço leve dos braços de Iuna acompanha a velocidade da caminhada e da corrida; os gestos de observação, conversa e registro continuam com prioridade enquanto ativos.
+- O ajuste de pose agora usa a malha realmente ligada ao esqueleto e roda imediatamente antes da renderização, para aplicar a pose corrigida depois dos clipes.

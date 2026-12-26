@@ -261,12 +261,14 @@ const nameTexture=new DynamicTexture('Player name label',{width:512,height:128},
 const nameMaterial=new StandardMaterial('Player name label material',scene);nameMaterial.diffuseTexture=nameTexture;nameMaterial.opacityTexture=nameTexture;nameMaterial.emissiveColor=new Color3(.12,.12,.1);nameMaterial.disableLighting=true;nameMaterial.backFaceCulling=false;
 const nameplate=MeshBuilder.CreatePlane('Player name above Iuna',{width:2.35,height:.58},scene);nameplate.parent=hero.root;nameplate.position.set(0,3.55,0);nameplate.billboardMode=Mesh.BILLBOARDMODE_ALL;nameplate.material=nameMaterial;nameplate.isPickable=false;
 let riggedIunaSkeleton:Skeleton|null=null;
+let riggedIunaSkeletonMesh:AbstractMesh|null=null;
 const riggedIunaAnimations=new Map<string,AnimationGroup>();
 const riggedIunaTextures=new Map<string,Texture>();
 let riggedIunaMaterial:Material|null=null;
 let activeRiggedIunaAnimation='';
 let activeGesture='';
 let riggedGuideSkeleton:Skeleton|null=null;
+let riggedGuideSkeletonMesh:AbstractMesh|null=null;
 const characterImages=new Map<string,HTMLImageElement>();
 let characterTextureRequest=0;
 const freckleMaterial=mat('Iuna warm freckles',new Color3(.42,.2,.13));const freckles:AbstractMesh[]=[];for(const side of [-1,1])for(let i=0;i<3;i++)freckles.push(sphere('Face freckle',new Vector3(side*(.14+i*.027),2.16+(i%2)*.035,.321),new Vector3(.024,.021,.012),freckleMaterial,hero.body,6));
@@ -364,6 +366,7 @@ async function loadRiggedIuna(){
    else if('diffuseTexture'in material){if(material.diffuseColor)material.diffuseColor=Color3.White()}
   }
   riggedIunaSkeleton=model.skeletons[0]||null;
+  riggedIunaSkeletonMesh=model.meshes.find(mesh=>mesh.skeleton===riggedIunaSkeleton)||null;
   if(riggedIunaSkeleton){
    for(const clip of ['idle','walk','run','jump']){
     const imported=await SceneLoader.ImportMeshAsync(null,folder,clip+'.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
@@ -391,21 +394,21 @@ async function loadRiggedGuide(){
   const roots=model.meshes.filter(mesh=>!mesh.parent||!model.meshes.includes(mesh.parent as AbstractMesh));for(const root of roots)root.parent=guideRigVisual;
   const texture=new Texture(folder+'iuna-forest.png',scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
   for(const mesh of model.meshes){if(mesh.getTotalVertices()===0||!mesh.material)continue;const cloned=mesh.material.clone('Marina independent material');if(cloned)mesh.material=cloned;const material=mesh.material as Material&{albedoTexture?:Texture|null;albedoColor?:Color3;roughness?:number;metallic?:number};if('albedoTexture'in material){material.albedoTexture=texture;if(material.albedoColor)material.albedoColor=Color3.White();if('roughness'in material)material.roughness=.84;if('metallic'in material)material.metallic=0}}
-  const skeleton=model.skeletons[0];riggedGuideSkeleton=skeleton||null;const imported=await SceneLoader.ImportMeshAsync(null,folder,'idle.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
+  const skeleton=model.skeletons[0];riggedGuideSkeleton=skeleton||null;riggedGuideSkeletonMesh=model.meshes.find(mesh=>mesh.skeleton===skeleton)||null;const imported=await SceneLoader.ImportMeshAsync(null,folder,'idle.glb',scene),source=imported.animationGroups.find(group=>!group.name.toLowerCase().includes('targeting'));
   if(skeleton&&source){const idle=new AnimationGroup('Marina idle',scene),byName=new Map(skeleton.bones.map(bone=>[bone.name,bone]));for(const targeted of source.targetedAnimations){const name=(targeted.target as {name?:string}).name,target=name?byName.get(name):undefined;if(target)idle.addTargetedAnimation(targeted.animation.clone(true),target)}if(idle.targetedAnimations.length)idle.start(true);else idle.dispose()}
   for(const group of imported.animationGroups)group.dispose();for(const mesh of imported.meshes)mesh.dispose(false,false);for(const clipSkeleton of imported.skeletons)clipSkeleton.dispose();
   for(const mesh of guide.getChildMeshes())if(!mesh.isDescendantOf(guideRigVisual))mesh.setEnabled(false);guideRigVisual.setEnabled(true);console.info('Marina GLB CC0 carregada com animação idle.');
  }catch(error){console.warn('Modelo rigado da guia indisponível; mantendo o modelo de contingência.',error)}
 }
 void loadRiggedGuide();
-function aimBoneAt(bone:Bone,node:TransformNode,localDirection:Vector3){
+function aimBoneAt(bone:Bone,node:AbstractMesh,localDirection:Vector3){
  const currentDirection=bone.getDirection(Vector3.Up(),node).normalize(),targetDirection=Vector3.TransformNormal(localDirection,node.getWorldMatrix()).normalize();
  const dot=Scalar.Clamp(Vector3.Dot(currentDirection,targetDirection),-1,1);if(dot>.9998||dot<-.9998)return;
  const axis=Vector3.Cross(currentDirection,targetDirection),delta=new Quaternion(axis.x,axis.y,axis.z,1+dot).normalize();
  bone.setRotationQuaternion(delta.multiply(bone.getRotationQuaternion(Space.WORLD,node)),Space.WORLD,node);
 }
-function settleArms(skeleton:Skeleton|null,node:TransformNode,phase:number,moving:boolean){
- if(!skeleton||!node.isEnabled())return;
+function settleArms(skeleton:Skeleton|null,node:AbstractMesh|null,phase:number,moving:boolean){
+ if(!skeleton||!node||!node.isEnabled())return;
  const bones=new Map(skeleton.bones.map(bone=>[bone.name,bone]));
  for(const side of [-1,1]){
   const suffix=side<0?'Left':'Right',clavicle=bones.get(suffix+'Shoulder'),shoulder=bones.get(suffix+'Arm'),forearm=bones.get(suffix+'ForeArm');
@@ -513,10 +516,10 @@ for(let i=0;i<ripples.length;i++){ripples[i].position.x=82+Math.sin(t*.6+i)*1.2;
 for(let i=0;i<birds.length;i++){birds[i].position.x=-35+i*13+Math.sin(t*.16+i)*4;birds[i].position.y=14+Math.sin(t*.8+i)*.4}
 near=null;let best=5;for(const e of entries){const d=Math.hypot(hero.root.position.x-e.position.x,hero.root.position.z-e.position.z);if(d<best){best=d;near=e}}hint.hidden=!near;if(near){hintText.textContent=near.kind==='guide'?'Conversar':near.kind==='lookout'?'Observar o mar':near.kind==='beach'?'Explorar a praia':'Observar '+near.name;if(lastHint!==near.id){lastHint=near.id;say(near.name)}}else lastHint='';
 const m=currentMission();region.textContent=hero.root.position.z>48?'SERRA DO TABULEIRO · TRECHO EDUCATIVO':hero.root.position.z< -58?'DUNAS DO SETOR SUL · APA':'ENSEADA DO VENTO · APA DA BALEIA FRANCA';if(m==='tuco')region.textContent='DUNAS DO SETOR SUL · APA';if(mapTick>.05){if(mapView==='scene'||!minimap.classList.contains('expanded'))drawMap();mapTick=0}});
-scene.onAfterAnimationsObservable.add(()=>{
+scene.onBeforeRenderObservable.add(()=>{
  const moving=velocity.lengthSquared()>.12,sprinting=keys.has('control')||touch.has('sprint'),phase=clock*(sprinting?10:7);
- if(!activeGesture)settleArms(riggedIunaSkeleton,hero.rigVisual,phase,moving);
- settleArms(riggedGuideSkeleton,guideRigVisual,clock*.65,false);
+ if(!activeGesture)settleArms(riggedIunaSkeleton,riggedIunaSkeletonMesh,phase,moving);
+ settleArms(riggedGuideSkeleton,riggedGuideSkeletonMesh,clock*.65,false);
 });
 let loadingFinished=false;const finishLoading=()=>{if(loadingFinished)return;loadingFinished=true;const l=document.querySelector<HTMLElement>('#loading');if(l){l.style.opacity='0';setTimeout(()=>l.remove(),550)}};scene.executeWhenReady(finishLoading);window.setTimeout(finishLoading,8000);
 window.addEventListener('resize',()=>engine.resize());
